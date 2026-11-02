@@ -1426,14 +1426,17 @@ describe('VertexAITTSProvider', () => {
 
   describe('Gemini 3.8 TTS', () => {
     /** Minimal RIFF/WAVE: fmt chunk + data chunk carrying `pcm`. */
-    function wavOf(pcm: Buffer): Buffer {
+    function wavOf(pcm: Buffer, fmtOverride: { sampleRate?: number; bits?: number; channels?: number } = {}): Buffer {
+      const sampleRate = fmtOverride.sampleRate ?? 24000;
+      const bits = fmtOverride.bits ?? 16;
+      const channels = fmtOverride.channels ?? 1;
       const fmt = Buffer.alloc(16);
       fmt.writeUInt16LE(1, 0); // PCM
-      fmt.writeUInt16LE(1, 2); // mono
-      fmt.writeUInt32LE(24000, 4);
-      fmt.writeUInt32LE(48000, 8);
-      fmt.writeUInt16LE(2, 12);
-      fmt.writeUInt16LE(16, 14);
+      fmt.writeUInt16LE(channels, 2);
+      fmt.writeUInt32LE(sampleRate, 4);
+      fmt.writeUInt32LE((sampleRate * channels * bits) / 8, 8);
+      fmt.writeUInt16LE((channels * bits) / 8, 12);
+      fmt.writeUInt16LE(bits, 14);
       const head = Buffer.alloc(12);
       head.write('RIFF', 0, 'latin1');
       head.writeUInt32LE(4 + 8 + 16 + 8 + pcm.length, 4);
@@ -1447,11 +1450,14 @@ describe('VertexAITTSProvider', () => {
       return Buffer.concat([head, chunk('fmt ', fmt), chunk('data', pcm)]);
     }
 
-    function wavResponse(pcm: Buffer) {
+    function wavResponse(
+      pcm: Buffer,
+      opts: { mimeType?: string; fmt?: { sampleRate?: number; bits?: number; channels?: number } } = {},
+    ) {
       return {
         ok: true,
         json: async () => ({
-          candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: wavOf(pcm).toString('base64') } }] } }],
+          candidates: [{ content: { parts: [{ inlineData: { mimeType: opts.mimeType ?? 'audio/wav', data: wavOf(pcm, opts.fmt).toString('base64') } }] } }],
         }),
       };
     }
@@ -1518,6 +1524,30 @@ describe('VertexAITTSProvider', () => {
         providerOptions: { model: 'gemini-3.8-flash-lite-tts', region: 'eu' },
       });
       // wav output = 44-byte header + the PCM, i.e. exactly one header (not two)
+      expect(res.audio.length).toBe(44 + pcm.length);
+      expect(res.audio.subarray(44).equals(pcm)).toBe(true);
+    });
+
+    test('a WAV that is not 24 kHz / 16-bit / mono fails loudly instead of playing at the wrong speed', async () => {
+      const provider = new VertexAITTSProvider();
+      const call = () => provider.synthesize('Hi', 'Kore', {
+        text: 'Hi', voice: { id: 'Kore' }, audio: { format: 'wav' },
+        providerOptions: { model: 'gemini-3.8-flash-tts', region: 'eu' },
+      });
+      for (const fmt of [{ sampleRate: 48000 }, { bits: 24 }, { channels: 2 }]) {
+        (fetch as jest.Mock).mockResolvedValueOnce(wavResponse(Buffer.alloc(8), { fmt }));
+        await expect(call()).rejects.toThrow(/only 16-bit mono PCM at 24000 Hz/);
+      }
+    });
+
+    test('a WAV labelled with another MIME type is still unwrapped (RIFF magic is sniffed)', async () => {
+      const pcm = Buffer.from([9, 8, 7, 6, 5, 4, 3, 2]);
+      (fetch as jest.Mock).mockResolvedValueOnce(wavResponse(pcm, { mimeType: 'audio/L16;rate=24000' }));
+      const provider = new VertexAITTSProvider();
+      const res = await provider.synthesize('Hi', 'Kore', {
+        text: 'Hi', voice: { id: 'Kore' }, audio: { format: 'wav' },
+        providerOptions: { model: 'gemini-3.8-flash-tts', region: 'eu' },
+      });
       expect(res.audio.length).toBe(44 + pcm.length);
       expect(res.audio.subarray(44).equals(pcm)).toBe(true);
     });

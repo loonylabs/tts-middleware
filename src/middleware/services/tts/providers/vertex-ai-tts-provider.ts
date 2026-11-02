@@ -153,19 +153,41 @@ function resolveVertexHost(location: string): string {
   return `${location}-aiplatform.googleapis.com`;
 }
 
+/** True when the bytes start like a RIFF/WAVE file (sniffed — the MIME type is not trusted). */
+function isRiffWave(buf: Buffer): boolean {
+  return buf.length >= 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WAVE';
+}
+
 /**
  * Extract raw PCM from a WAV container (walks RIFF chunks to the `data` chunk).
- * Gemini 3.8 unary responses are `audio/wav`; the rest of the pipeline works on PCM.
+ * Gemini 3.8 unary responses are WAV; the rest of the pipeline works on PCM and assumes
+ * DEFAULT_SAMPLE_RATE, 16-bit, mono — so the `fmt ` chunk is checked and anything else
+ * throws instead of producing audio at the wrong speed/pitch without any error.
  */
 function wavToPcm(wav: Buffer): Buffer {
-  if (wav.length < 12 || wav.toString('latin1', 0, 4) !== 'RIFF' || wav.toString('latin1', 8, 12) !== 'WAVE') {
+  if (!isRiffWave(wav)) {
     throw new Error('Vertex AI returned audio/wav that is not a RIFF/WAVE file');
   }
   let offset = 12;
+  let fmtChecked = false;
   while (offset + 8 <= wav.length) {
     const id = wav.toString('latin1', offset, offset + 4);
     const size = wav.readUInt32LE(offset + 4);
+    if (id === 'fmt ' && size >= 16 && offset + 8 + 16 <= wav.length) {
+      const format = wav.readUInt16LE(offset + 8);
+      const channels = wav.readUInt16LE(offset + 10);
+      const sampleRate = wav.readUInt32LE(offset + 12);
+      const bits = wav.readUInt16LE(offset + 22);
+      if (format !== 1 || channels !== 1 || sampleRate !== DEFAULT_SAMPLE_RATE || bits !== 16) {
+        throw new Error(
+          `Vertex AI returned WAV (format ${format}, ${channels} ch, ${sampleRate} Hz, ${bits} bit); ` +
+            `only 16-bit mono PCM at ${DEFAULT_SAMPLE_RATE} Hz is supported`,
+        );
+      }
+      fmtChecked = true;
+    }
     if (id === 'data') {
+      if (!fmtChecked) throw new Error('WAV has a data chunk before (or without) a fmt chunk');
       // A streaming-style header may carry 0 / 0xFFFFFFFF as size: take the rest.
       const end = size === 0 || size === 0xffffffff ? wav.length : Math.min(offset + 8 + size, wav.length);
       return wav.subarray(offset + 8, end);
@@ -1135,7 +1157,9 @@ export class VertexAITTSProvider
 
     let pcmBuffer: Buffer = Buffer.from(inlineData.data, 'base64');
     // Gemini 3.8 unary responses are a WAV file; unwrap to the PCM the rest expects.
-    if (inlineData.mimeType?.toLowerCase().includes('wav')) {
+    // Sniff the RIFF magic as well as the MIME type: a WAV labelled audio/L16 would
+    // otherwise put its 44-byte header into the PCM (an audible click).
+    if (inlineData.mimeType?.toLowerCase().includes('wav') || isRiffWave(pcmBuffer)) {
       pcmBuffer = wavToPcm(pcmBuffer);
     }
 
