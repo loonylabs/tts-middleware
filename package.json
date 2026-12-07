@@ -1,6 +1,6 @@
 {
   "name": "@loonylabs/tts-middleware",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "description": "Provider-agnostic Text-to-Speech middleware for Azure (incl. Dragon HD), Cartesia Sonic, OpenAI, ElevenLabs, Google Cloud, Deepgram, Fish Audio, Inworld AI, and Vertex AI TTS",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -47,12 +47,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/loonylabs-dev/tts-middleware.git"
+    "url": "git+https://github.com/loonylabs/tts-middleware.git"
   },
   "bugs": {
-    "url": "https://github.com/loonylabs-dev/tts-middleware/issues"
+    "url": "https://github.com/loonylabs/tts-middleware/issues"
   },
-  "homepage": "https://github.com/loonylabs-dev/tts-middleware#readme",
+  "homepage": "https://github.com/loonylabs/tts-middleware#readme",
   "peerDependencies": {
     "ffmpeg-static": ">=5.0.0"
   },

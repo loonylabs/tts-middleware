@@ -10,7 +10,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-blue.svg?style=for-the-badge&logo=typescript&logoColor=white)](#features)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](#prerequisites)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge&logo=opensource&logoColor=white)](#license)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/loonylabs-dev/tts-middleware)
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/loonylabs/tts-middleware)
 
 </div>
 
@@ -69,7 +69,7 @@ npm install @loonylabs/tts-middleware
 Or install directly from GitHub:
 
 ```bash
-npm install github:loonylabs-dev/tts-middleware
+npm install github:loonylabs/tts-middleware
 ```
 
 ### Basic Usage
@@ -852,7 +852,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## Links
 
 - [NPM Package](https://www.npmjs.com/package/@loonylabs/tts-middleware)
-- [Issues](https://github.com/loonylabs-dev/tts-middleware/issues)
+- [Issues](https://github.com/loonylabs/tts-middleware/issues)
 - [CHANGELOG](CHANGELOG.md)
 
 ---
@@ -861,7 +861,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Made with care by the LoonyLabs Team**
 
-[![GitHub stars](https://img.shields.io/github/stars/loonylabs-dev/tts-middleware?style=social)](https://github.com/loonylabs-dev/tts-middleware/stargazers)
-[![Follow on GitHub](https://img.shields.io/github/followers/loonylabs-dev?style=social&label=Follow)](https://github.com/loonylabs-dev)
+[![GitHub stars](https://img.shields.io/github/stars/loonylabs/tts-middleware?style=social)](https://github.com/loonylabs/tts-middleware/stargazers)
+[![Follow on GitHub](https://img.shields.io/github/followers/loonylabs?style=social&label=Follow)](https://github.com/loonylabs)
 
 </div>
